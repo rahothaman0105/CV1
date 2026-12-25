@@ -1,0 +1,9 @@
+*
+!model/
+!model/parts/
+!model/parts/*
+!model/sha256.txt
+!weights.py
+!requirements.txt
+!api.py
+!detector.py

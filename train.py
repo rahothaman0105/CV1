@@ -16,6 +16,7 @@ from detector import SIZE, preprocess, postprocess
 from evaluate import match, ap50
 from prepare import truth
 from audit import verify
+from weights import pack
 
 BATCH = 8
 EPOCHS = 20
@@ -175,6 +176,7 @@ def train(tag):
             dynamic=False,
         )
         shutil.copy(exported, "model/obstacle.onnx")
+        pack()
 
 
 if __name__ == "__main__":
