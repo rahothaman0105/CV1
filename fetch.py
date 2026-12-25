@@ -1,21 +1,21 @@
 """Fetch MODD2 RAW annotations and just the selected left frames. Never publish frames."""
 
+import shutil
+import urllib.request
 from collections import defaultdict
 from pathlib import Path
 from zipfile import ZipFile
-import shutil
-import urllib.request
 
 ROOT = Path("data/modd2")
 BASE = "https://box.vicos.si/borja/modd2_dataset/"
 
 
-def fetch(name, target):
+def fetch(name, target, base=BASE):
     if target.exists():
         return
     tmp = target.with_suffix(".part")
     with (
-        urllib.request.urlopen(BASE + name, timeout=180) as src,
+        urllib.request.urlopen(base + name, timeout=180) as src,
         tmp.open("wb") as dest,
     ):
         shutil.copyfileobj(src, dest)
@@ -29,8 +29,8 @@ def sample(archive):
             sequences[name.split("/")[1]].append(name)
     for seq in sorted(sequences):
         frames = sorted(sequences[seq])
-        for i in range(8):
-            label = frames[int((i + 0.5) * len(frames) / 8)]
+        for i in range(40):
+            label = frames[int((i + 0.5) * len(frames) / 40)]
             frame = Path(label).stem
             yield seq, frame, label, f"video_data/{seq}/frames/{frame}.jpg"
 

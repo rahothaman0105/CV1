@@ -1,7 +1,8 @@
 import numpy as np
 import pytest
-from prepare import split, yolo_labels
+
 from fetch import sample
+from prepare import split, yolo_labels
 
 
 def test_conversion():
@@ -30,9 +31,27 @@ def test_grouping():
 def test_frame_pairing():
     class Archive:
         def namelist(self):
-            return [f"root/seq/ground_truth/{i:08d}L.mat" for i in range(16)]
+            return [f"root/seq/ground_truth/{i:08d}L.mat" for i in range(80)]
 
     pairs = list(sample(Archive()))
-    assert len(pairs) == 8
+    assert len(pairs) == 40
     assert pairs[0][1] == "00000001L"
     assert pairs[0][-1] == "video_data/seq/frames/00000001L.jpg"
+
+
+def test_committed_splits():
+    from collections import defaultdict
+    from pathlib import Path
+
+    folder = Path("splits")
+    groups = defaultdict(list)
+    for part, size in [("train", 680), ("val", 200), ("test", 240)]:
+        frames = (folder / f"B_{part}.txt").read_text().splitlines()
+        assert len(frames) == size
+        for name in frames:
+            groups[name.split("_")[0]].append(name)
+    assert len(groups) == 28
+    assert all(len(set(names)) == len(names) == 40 for names in groups.values())
+    for tag, parts in split(groups).items():
+        for part, names in parts.items():
+            assert (folder / f"{tag}_{part}.txt").read_text().splitlines() == names

@@ -1,0 +1,5 @@
+{
+  "device": "Tesla T4",
+  "seconds": 441.83,
+  "torch": "2.14.1+cu130"
+}

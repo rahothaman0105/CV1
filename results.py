@@ -3,7 +3,6 @@
 import json
 import hashlib
 from pathlib import Path
-from math import ceil
 from detector import SIZE
 
 
@@ -52,12 +51,6 @@ def table():
         print(f"| {label} | {part} | {r['map50']:.4f} | {r['mean_ms']:.2f} |")
     print(f"\nA minus B {(rows['A']['map50'] - b) * 100:+.2f} percentage points")
     print(f"ONNX minus B {(rows['ONNX']['map50'] - b) * 100:+.2f} percentage points")
-    print(
-        f"Estimated cores at 70% utilization, single threaded: ceil(200 × {t:.3f} / 700) = {ceil(200 * t / 700)}"
-    )
-    print(
-        f"Estimated sequential four-tile latency before merging: 4 × {t:.3f} = {4 * t:.2f} ms"
-    )
 
 
 if __name__ == "__main__":

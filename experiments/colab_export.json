@@ -1,0 +1,11 @@
+{
+  "images": 8,
+  "shape": [
+    1,
+    5,
+    12096
+  ],
+  "max_raw_box_diff_px": 0.0018463134765625,
+  "max_raw_score_diff": 7.152557373046875e-07,
+  "onnx_sha256": "aafc92f9f96ed05bc7b59b101fc46b3fb7429563a4d8da8091a2abc20e656cab"
+}

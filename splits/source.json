@@ -1,6 +1,6 @@
 {
   "dataset": "MODD2 RAW left",
-  "frames_per_sequence": 8,
+  "frames_per_sequence": 40,
   "sequences": {
     "kope67-00-00004500-00005050": "kope67-00-00004500-00005050",
     "kope67-00-00025200-00025670": "kope67-00-00025200-00025670",

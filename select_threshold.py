@@ -1,4 +1,4 @@
-"""Report a Split B validation sweep. The 768 follow-up keeps the original 0.15."""
+"""Report a Split B validation sweep. The release keeps the original 0.15."""
 
 import json
 from pathlib import Path

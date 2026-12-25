@@ -72,7 +72,7 @@ def prepare():
         json.dumps(
             dict(
                 dataset="MODD2 RAW left",
-                frames_per_sequence=8,
+                frames_per_sequence=40,
                 sequences={s: s for s in groups},
             ),
             indent=2,

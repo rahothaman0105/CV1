@@ -1,0 +1,32 @@
+{
+  "B_train": {
+    "frames": 680,
+    "objects": 1407,
+    "empty": 119
+  },
+  "B_val": {
+    "frames": 200,
+    "objects": 238,
+    "empty": 34
+  },
+  "B_test": {
+    "frames": 240,
+    "objects": 210,
+    "empty": 86
+  },
+  "A_train": {
+    "frames": 680,
+    "objects": 1118,
+    "empty": 149
+  },
+  "A_val": {
+    "frames": 200,
+    "objects": 321,
+    "empty": 42
+  },
+  "A_test": {
+    "frames": 240,
+    "objects": 416,
+    "empty": 48
+  }
+}
