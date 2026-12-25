@@ -7,7 +7,7 @@ import time
 from pathlib import Path
 import numpy as np
 import cv2
-from detector import Detector, draw
+from detector import Detector, draw, SIZE
 from prepare import truth
 from audit import verify
 import hashlib
@@ -46,10 +46,10 @@ def ap50(ranked, total):
 
 
 models = {
-    "B": ("runs/B/weights/best.pt", "B"),
+    "B": ("runs/B/weights/final.pt", "B"),
     "ONNX": ("model/obstacle.onnx", "B"),
     "COCO": ("yolov8n.pt", "B"),
-    "A": ("runs/A/weights/best.pt", "A"),
+    "A": ("runs/A/weights/final.pt", "A"),
 }
 
 
@@ -91,6 +91,7 @@ def evaluate(key, subset, conf):
     Path(f"data/{key}_{subset}_boxes.json").write_text(json.dumps(details))
     return dict(
         model=key,
+        input_size=SIZE,
         model_sha256=hashlib.sha256(Path(path).read_bytes()).hexdigest(),
         split_id=split_id,
         subset=subset,

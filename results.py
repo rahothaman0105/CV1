@@ -4,6 +4,7 @@ import json
 import hashlib
 from pathlib import Path
 from math import ceil
+from detector import SIZE
 
 
 def table():
@@ -24,6 +25,8 @@ def table():
             row["objects"],
         ) != (k, "test", tag, split["split_id"], expected["frames"], expected["boxes"]):
             raise ValueError(f"Inconsistent test data for {k}")
+    if any(row["input_size"] != SIZE for row in rows.values()):
+        raise ValueError("Evaluation size differs from the service")
     if len({(r["host"], r["cpu"], r["threshold"]) for r in rows.values()}) != 1:
         raise ValueError(
             "Repeat all measurements on the same computer with one frozen threshold"

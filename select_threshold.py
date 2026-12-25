@@ -1,4 +1,4 @@
-"""Choose a deployment cutoff by F1 on B validation, before opening either test set."""
+"""Report a Split B validation sweep. The 768 follow-up keeps the original 0.15."""
 
 import json
 from pathlib import Path
@@ -28,7 +28,7 @@ def tune():
             dict(conf=conf, tp=tp, fp=fp, fn=fn, f1=2 * tp / (2 * tp + fp + fn))
         )
     Path("experiments/threshold.json").write_text(json.dumps(results, indent=2))
-    print(max(results, key=lambda r: r["f1"])["conf"])
+    print("Best validation F1", max(results, key=lambda r: r["f1"]))
 
 
 if __name__ == "__main__":

@@ -9,7 +9,7 @@ import cv2
 import numpy as np
 from fastapi import FastAPI, HTTPException, UploadFile, Query
 from fastapi.responses import FileResponse
-from detector import Detector, draw
+from detector import Detector, draw, SIZE
 from weights import assemble
 
 app = FastAPI()
@@ -26,7 +26,7 @@ confidence = Query(0.15, ge=0.001, le=1)
 @app.get("/health")
 def health():
     return dict(
-        model="YOLOv8n MODD2 Split B",
+        model=f"YOLOv8n MODD2 Split B ({SIZE}px)",
         version=version,
         ready=True,
     )

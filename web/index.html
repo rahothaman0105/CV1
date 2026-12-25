@@ -54,7 +54,13 @@ $('form').onsubmit=async e=>{
  $('pre').textContent=JSON.stringify(j,null,2)
  jsonLink.href=URL.createObjectURL(new Blob([$('pre').textContent],{type:'application/json'}))
  jsonLink.hidden=false
- statusText.textContent=v?j.frames.length+' frames processed':j.boxes.length+(j.boxes.length===1?' detection':' detections')
+ if(v){
+  const hits=j.frames.filter(frame=>frame.boxes.length>0).length
+  statusText.textContent=hits+' of '+j.frames.length+' frames with detections'
+ }else{
+  statusText.textContent=j.boxes.length+(j.boxes.length===1?' detection':' detections')
+ }
+ statusText.textContent+=' at '+Number(new URL(r.url).searchParams.get('conf')).toFixed(2)
  }catch(err){statusText.textContent=err.message}finally{button.disabled=false}
 }
 </script></html>

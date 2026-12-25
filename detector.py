@@ -5,7 +5,7 @@ import numpy as np
 import onnxruntime as ort
 
 cv2.setNumThreads(1)
-SIZE = 512
+SIZE = 768
 
 
 def preprocess(image):

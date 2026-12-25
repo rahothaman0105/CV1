@@ -19,7 +19,7 @@ from audit import verify
 from weights import pack
 
 BATCH = 8
-EPOCHS = 20
+EPOCHS = 2
 
 
 def initialize():
@@ -133,10 +133,9 @@ def train(tag):
     val = Path(f"splits/{tag}_val.txt").read_text().splitlines()
     print("Caching frozen features for", tag, flush=True)
     cache = cache_features(model, names + val)
-    best = -1
-    checkpoint = weights / "best.pt"
+    checkpoint = weights / "final.pt"
     with (logs / "results.csv").open("w", newline="") as stream:
-        writer = csv.writer(stream)
+        writer = csv.writer(stream, lineterminator="\n")
         writer.writerow(["epoch", "train_loss", "validation_ap50", "elapsed_s"])
         for epoch in range(1, EPOCHS + 1):
             rng.shuffle(names)
@@ -159,8 +158,7 @@ def train(tag):
             print(tag, row, flush=True)
             writer.writerow(row)
             stream.flush()
-            if score > best:
-                best = score
+            if epoch == EPOCHS:
                 torch.save(
                     dict(model=model, train_args=vars(model.args), epoch=epoch),
                     checkpoint,

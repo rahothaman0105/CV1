@@ -46,6 +46,7 @@ def check(page):
     assert upload("examples/clip.mp4").ok
     page.wait_for_function("document.querySelector('video')?.readyState >= 2")
     assert len(json.loads(page.locator("pre").text_content())["frames"]) == 12
+    expect(page.locator("#status")).to_contain_text("of 12 frames with detections")
     with page.expect_download() as download:
         page.locator("#download").click()
     assert download.value.path().read_bytes()[4:8] == b"ftyp"

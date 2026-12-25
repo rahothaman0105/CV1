@@ -1,17 +1,18 @@
 {
   "model": "COCO",
+  "input_size": 768,
   "model_sha256": "f59b3d833e2ff32e194b5bb8e08d211dc7c5bdf144b90d2c8412c47ccfc83b36",
   "split_id": "bdd71c44578aaf43a6ac53e0cf91e1574bee71693510488c72d0c42d570088d0",
   "subset": "test",
   "split": "B",
   "frames": 48,
   "objects": 40,
-  "map50": 0.28291204111946233,
-  "mean_ms": 203.812516249999,
-  "p95_ms": 375.4317522500457,
+  "map50": 0.3460681452021029,
+  "mean_ms": 313.097237083331,
+  "p95_ms": 391.5695840499893,
   "threshold": 0.15,
-  "false_positives": 62,
-  "misses": 28,
+  "false_positives": 63,
+  "misses": 21,
   "host": "Linux-6.18.64-x86_64-with-glibc2.41",
   "cpu": "AMD EPYC 9V74 80-Core Processor"
 }
