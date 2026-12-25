@@ -7,11 +7,10 @@ client = TestClient(app)
 
 
 def test_image():
-    f = Path("examples/boat.jpg")
+    f = Path("examples/distant.jpg")
     assert client.get("/health").json()["ready"]
     expected = detector(cv2.imread(str(f)))
-    if detector.boat:
-        assert expected
+    assert expected
     assert client.post("/detect", files={"file": f.read_bytes()}).json() == expected
     result = client.post("/detect?annotate=true", files={"file": f.read_bytes()}).json()
     assert result["boxes"] == expected

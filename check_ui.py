@@ -19,7 +19,7 @@ def check(page):
             run.click()
         return response.value
 
-    sample = Path("examples/boat.jpg")
+    sample = Path("examples/distant.jpg")
     assert upload(sample).ok
     page.wait_for_function("document.querySelector('img')?.naturalWidth > 0")
     first = json.loads(page.locator("pre").text_content())
