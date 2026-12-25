@@ -1,0 +1,17 @@
+{
+  "model": "ONNX",
+  "model_sha256": "2fb547c72c8a65ad9c722a754e634771b48110e781f3dbd523e81bf01e34ca42",
+  "split_id": "bdd71c44578aaf43a6ac53e0cf91e1574bee71693510488c72d0c42d570088d0",
+  "subset": "test",
+  "split": "B",
+  "frames": 48,
+  "objects": 40,
+  "map50": 0.20680452958483286,
+  "mean_ms": 199.29969954167368,
+  "p95_ms": 419.62851394999905,
+  "threshold": 0.15,
+  "false_positives": 20,
+  "misses": 29,
+  "host": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "cpu": "AMD EPYC 9V74 80-Core Processor"
+}
