@@ -1,0 +1,11 @@
+*.pt
+*.zip
+*.cache
+data/
+runs/
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+*.onnx
+!model/*.onnx
