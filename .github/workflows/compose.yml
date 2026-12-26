@@ -1,0 +1,33 @@
+name: Verify Docker Compose
+on:
+  workflow_dispatch:
+  push:
+    paths: [".github/workflows/compose.yml"]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: docker compose up --build --wait --wait-timeout 120
+      - name: Test the gateway with the bundled samples
+        run: |
+          set -eu
+          base=http://127.0.0.1:8080
+          curl -fsS "$base/" | grep -qi 'Marine obstacle detector'
+          curl -fsS "$base/health" | jq -e '.ready == true'
+          curl -fsS -F file=@examples/distant.jpg "$base/detect?conf=0.15" | jq -e 'length > 0 and .[0].score >= 0.15'
+          curl -fsS -F file=@examples/clip.mp4 "$base/detect/video" > /tmp/result.json
+          jq -e '(.frames | length) == 12' /tmp/result.json
+          curl -fsS "$base$(jq -r .annotated /tmp/result.json)" -o /tmp/clip.mp4
+          test -s /tmp/clip.mp4
+          test "$(curl -sS -o /tmp/error.json -w '%{http_code}' -F file=@README.md "$base/detect")" = 400
+          jq -e '.detail | contains("Cannot decode")' /tmp/error.json
+      - if: failure()
+        run: docker compose logs
+      - if: always()
+        run: docker compose down
