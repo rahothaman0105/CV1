@@ -2,7 +2,7 @@ name: Verify Docker Compose
 on:
   workflow_dispatch:
   push:
-    paths: [".github/workflows/compose.yml"]
+    paths: [".github/workflows/compose.yml", "api.py", "web/index.html"]
 permissions:
   contents: read
 jobs:
@@ -25,6 +25,8 @@ jobs:
           jq -e '(.frames | length) == 12' /tmp/result.json
           curl -fsS "$base$(jq -r .annotated /tmp/result.json)" -o /tmp/clip.mp4
           test -s /tmp/clip.mp4
+          docker compose exec -T model ffmpeg -loglevel error -f lavfi -i color=size=160x120:rate=4:duration=1 -c:v libvpx -f webm pipe:1 > /tmp/stream.webm
+          curl -fsS -F file=@/tmp/stream.webm "$base/detect/video" | jq -e '(.frames | length) == 4'
           test "$(curl -sS -o /tmp/error.json -w '%{http_code}' -F file=@README.md "$base/detect")" = 400
           jq -e '.detail | contains("Cannot decode")' /tmp/error.json
       - if: failure()

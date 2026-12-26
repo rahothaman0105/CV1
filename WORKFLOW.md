@@ -4,6 +4,8 @@
 
 The web page sends one image or clip to the Nginx gateway. FastAPI decodes each frame. The API and evaluator both call `Detector` in [detector.py](detector.py). It preserves aspect ratio, pads to 768 × 768, converts BGR to RGB and scales by 255. After the network runs, non-maximum suppression at IoU 0.50 removes overlapping boxes, then the code reverses the padding and scaling. The service uses ONNX Runtime with one inference thread. FFmpeg streams annotated video to disk without keeping the whole decoded video in RAM.
 
+Some playable videos have no reliable frame count in the header. Before running the model, `check_clip` scans frames and checks both timestamps and frame count divided by fps against the 20-second limit. This adds one decoding pass but avoids running the detector on an overlong clip. The second pass runs inference once per frame. Use constant-rate clips because the annotated output uses a single frame rate.
+
 ## Data and splits
 
 The revised brief allows [MODD2](https://data.vicos.si/borja/viamaro/index.html) from Bovcon and colleagues. Use the RAW left camera and the matching RAW v2 annotations. Sort labelled frame IDs and sample the middle of each of 40 equal index intervals per sequence. There are 28 sequences, including shorter clips from common recording groups. Pair images and annotations by sequence and frame, with no assumption that a missing annotation means empty water. The MATLAB rectangles use one-based x, y, width and height. Clip them to image bounds and normalize to YOLO centres and sizes.
@@ -68,6 +70,25 @@ Timings include preprocessing, inference and box processing after five warmups a
 The [input-size benchmark](experiments/input_size.json) measures the same exported graph on every fifth B validation image after resampling it to 640 × 480 or 1920 × 1080. The 40 images are proxies for camera streams. Resampling the source is outside timing. Both cases use the same padded 768 × 768 network input. Host load can obscure small timing differences.
 
 The training set grew from 136 to 680 images. More modules, augmentation, optimization settings and training duration also changed. No single change can be credited for the gain. Some test frames were inspected during the earlier project. Treat this as a comparison on held-out recordings and reserve a fresh trip for an independent claim.
+
+## Where Split B struggles
+
+The validation recordings all came from `kope71`. On the [same exported detector](experiments/comparison.json), mAP50 fell from 84.75% on validation to 56.28% on the two test recording groups, a 28.47 percentage point gap. A single group gave a limited picture of how the model would perform on another trip.
+
+Each row below covers 40 test frames. Counts use 0.15 confidence and IoU ≥ 0.50. The empty sequence still counts towards overall false alarms.
+
+| Sequence | Found / labelled | Missed | False alarms | AP50 |
+|---|---:|---:|---:|---:|
+| kope75-00-00013780-00014195 | 46 / 53 | 7 | 1 | 95.93% |
+| kope75-00-00021500-00022160 | 4 / 44 | 40 | 3 | 14.43% |
+| kope75-00-00037550-00037860 | 0 / 0 | 0 | 0 | Undefined |
+| kope75-00-00062200-00062500 | 10 / 35 | 25 | 8 | 26.75% |
+| kope82-00-00011177-00011797 | 34 / 56 | 22 | 13 | 66.11% |
+| kope82-00-00012030-00012700 | 15 / 22 | 7 | 9 | 72.29% |
+
+The second sequence contributed 40 of 101 misses (39.6%). Its median labelled width and height after resizing were about 35 and 14 pixels. In frame `00021524L` a grey boat blends into the waterfront. Small size and low contrast are plausible contributors. I would test overlapping crops on validation trips and compare small-object recall, false alarms and CPU time before changing the model.
+
+The review tool keeps the original 0.15 cutoff. The [validation sweep](experiments/threshold.json) shows why I would revisit that choice if missed obstacles carried a higher cost. On `kope71-01-00011520-00011800`, AP50 reached 82.91% but only 6 of 32 obstacles cleared the cutoff and matched a label. A good ranking can still leave many detections below a fixed threshold. A navigation system would need an explicit missed-obstacle limit and fresh trips for evaluation.
 
 ## Verification and credits
 

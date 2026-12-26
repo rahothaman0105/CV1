@@ -71,3 +71,30 @@ def test_twenty_seconds(tmp_path):
     assert cap.get(cv2.CAP_PROP_FRAME_COUNT) == 20
     assert cap.get(cv2.CAP_PROP_FPS) == 1
     cap.release()
+
+
+def test_streamed_webm_without_a_frame_count():
+    import subprocess
+
+    # Writing to a pipe leaves the WebM duration and frame count unspecified.
+    clip = subprocess.check_output([
+        "ffmpeg", "-loglevel", "error", "-f", "lavfi", "-i",
+        "color=size=160x120:rate=4:duration=1", "-c:v", "libvpx",
+        "-f", "webm", "pipe:1",
+    ])
+    response = client.post("/detect/video", files={"file": ("stream.webm", clip)})
+    assert response.status_code == 200, response.text
+    assert len(response.json()["frames"]) == 4
+
+
+def test_long_clip_without_a_frame_count():
+    import subprocess
+
+    clip = subprocess.check_output([
+        "ffmpeg", "-loglevel", "error", "-f", "lavfi", "-i",
+        "color=size=160x120:rate=1:duration=21", "-c:v", "libvpx",
+        "-f", "webm", "pipe:1",
+    ])
+    response = client.post("/detect/video", files={"file": ("long.webm", clip)})
+    assert response.status_code == 400
+    assert "20 seconds" in response.json()["detail"]

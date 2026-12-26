@@ -75,20 +75,37 @@ def detect(file: UploadFile, conf: float = confidence, annotate: bool = False):
         return dict(boxes=boxes, annotated="/results/" + dest.name)
 
 
+def check_clip(src):
+    # Containers can report missing or inaccurate counts. Scan before inference
+    # so long clips fail quickly, even when the header looks valid.
+    cap = cv2.VideoCapture(str(src), cv2.CAP_FFMPEG)
+    try:
+        fps = cap.get(cv2.CAP_PROP_FPS)
+        if not cap.isOpened() or not 0 < fps <= 120:
+            raise HTTPException(400, "Use a readable constant-rate clip up to 120 fps.")
+        count = 0
+        while cap.grab():
+            count += 1
+            timestamp = cap.get(cv2.CAP_PROP_POS_MSEC)
+            if count == 1:
+                start = timestamp
+            elapsed = (timestamp - start) / 1000 + 1 / fps
+            if max(count / fps, elapsed) > 20.001:
+                raise HTTPException(400, "Clip exceeds 20 seconds")
+        if count < 2:
+            raise HTTPException(400, "Video needs at least two readable frames.")
+        return fps, count
+    finally:
+        cap.release()
+
+
 @app.post("/detect/video")
 def video(file: UploadFile, conf: float = confidence):
     with lock, tempfile.TemporaryDirectory() as tmp:
         src = Path(tmp) / "input.mp4"
         src.write_bytes(read(file))
+        fps, count = check_clip(src)
         cap = cv2.VideoCapture(str(src), cv2.CAP_FFMPEG)
-        fps = cap.get(cv2.CAP_PROP_FPS)
-        count = cap.get(cv2.CAP_PROP_FRAME_COUNT)
-        if not cap.isOpened() or not 0 < fps <= 120 or count < 2:
-            cap.release()
-            raise HTTPException(400, "Use a valid constant-frame-rate video, e.g. MP4.")
-        if count / fps > 20.001:
-            cap.release()
-            raise HTTPException(400, "Clip exceeds 20 seconds")
         frames = []
         # Pipe frames to H.264 to avoid a second, potentially huge, temporary AVI.
         out = save(".mp4")
@@ -98,8 +115,8 @@ def video(file: UploadFile, conf: float = confidence):
                 ok, image = cap.read()
                 if not ok:
                     break
-                if (len(frames) + 1) / fps > 20.001:
-                    raise HTTPException(400, "Clip exceeds 20 seconds")
+                if len(frames) >= count:
+                    raise HTTPException(400, "Inconsistent video decoding")
                 if proc is None:
                     h, w = image.shape[:2]
                     proc = subprocess.Popen(
@@ -137,7 +154,7 @@ def video(file: UploadFile, conf: float = confidence):
                 boxes = detector(image, conf)
                 frames.append(dict(frame=len(frames), boxes=boxes))
                 proc.stdin.write(draw(image, boxes).tobytes())
-            if proc is None or len(frames) != round(count):
+            if proc is None or len(frames) != count:
                 raise HTTPException(400, "Incomplete or corrupt video")
             proc.stdin.close()
             if proc.wait(timeout=60):
