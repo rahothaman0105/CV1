@@ -1,25 +1,24 @@
 # Harbour · Marine obstacle detector
 
-**Split B scored 56.28% mAP50 on held-out MODD2 recordings.** At confidence 0.15, the deployed detector found 109 of 210 labelled obstacles with 34 false alarms across 240 frames. Missing 101 obstacles makes this a prototype for reviewing footage, unsafe for autonomous navigation.
+**Split B scored 56.28% mAP50 on six held-out MODD2 sequences.** At 0.15 confidence, ONNX found 109 of 210 obstacles with 34 false alarms in 240 frames (76.22% precision, 51.90% recall). With 101 misses, this is a footage review tool, unsafe for autonomous navigation.
 
-## Run on a CPU
+## Start on a CPU
 
-From the repository root run `docker compose up` and open [localhost:8080](http://localhost:8080). The first build downloads packages. The Split B ONNX model ships in verified parts. The service needs no GPU, dataset or Colab account.
+Run `docker compose up` from the repository root and open [localhost:8080](http://localhost:8080). The first build downloads dependencies and verifies the bundled ONNX weights. No GPU, dataset or local Python required.
 
-Try `examples/distant.jpg` at 0.15 and then 0.60. The small boat scores around 0.53 and disappears at the higher cutoff. In `examples/boat.jpg` a high-scoring box cuts off the mast. Try `examples/clip.mp4` to check video and JSON downloads. The clip repeats one photograph. Use JPEG/PNG images up to 16 MP or constant-rate MP4 up to 20 seconds and 120 fps. The upload limit is 64 MiB. Annotated videos are silent.
+Try `examples/distant.jpg` at 0.15, then rerun at 0.60. The boat scores 0.53 and disappears. In `examples/boat.jpg` a 0.96 box cuts off the mast. The sample clip repeats one photo for 12 frames.
 
 ```sh
 curl http://localhost:8080/health
-curl -F file=@examples/distant.jpg 'http://localhost:8080/detect?conf=0.15'
-curl -F file=@examples/boat.jpg 'http://localhost:8080/detect?annotate=true'
-curl -F file=@examples/clip.mp4 http://localhost:8080/detect/video
+curl -F "file=@examples/distant.jpg" "http://localhost:8080/detect?conf=0.15"
+curl -F "file=@examples/clip.mp4" http://localhost:8080/detect/video
 ```
 
-The image API returns pixel corners (x1, y1, x2, y2) and score. Request annotation for boxes and a temporary download URL. Video returns zero-based frame numbers, boxes, fps and an annotated URL. Prefix relative URLs with http://localhost:8080.
+Use `curl.exe` in Windows PowerShell. Add `&annotate=true` to the image URL for a download path alongside the boxes. Video returns per-frame boxes and a silent clip path. Prefix paths with `http://localhost:8080`. Limits are 64 MiB, 16 MP for JPEG/PNG and 20 seconds at up to 120 fps for constant-rate MP4.
 
 ## What generalizes?
 
-1,120 MODD2 RAW left-camera images from 28 sequences. Both YOLOv8n fits used the same 768-pixel input and 20 epochs on a Colab Tesla T4. Timings below are batch one on Linux, Xeon Platinum 8573C, one CPU inference thread.
+MODD2 RAW, 40 left-camera frames per sequence. Both splits have 680 training, 200 validation and 240 test frames. I trained YOLOv8n twice at 768 × 768 for 20 epochs on a Colab Tesla T4. The COCO boat baseline lacks buoy and post classes.
 
 | Model | Split | mAP50 | ms per frame (CPU) |
 |---|---|---:|---:|
@@ -28,22 +27,26 @@ The image API returns pixel corners (x1, y1, x2, y2) and score. Request annotati
 | Your model | B (whole sequences) | 0.5628 | 179.96 |
 | Your model, ONNX | B (whole sequences) | 0.5628 | 164.01 |
 
-I would quote B to a customer. A scored 23.48 percentage points higher, but every sequence appears in both training and test. Nearby frames can share the same boats and backgrounds. The test sets also have different object counts (416 in A, 210 in B). B holds out two recording groups. Some of these frames were examined in earlier experiments, and independent harbour testing is still needed.
+**I would quote B to a customer.** A scored 23.48 percentage points higher. All 28 sequences appear in both training and test in A, often with nearly identical views. B separates recording groups. Object counts also differ (416 vs 210). Earlier experiments exposed B results, so a new harbour needs an independent test.
 
-On the same 240 B images, the [earlier model](https://github.com/rahothaman0105/CV1/tree/b09ff4d20d503f4d826a76e9338c4fae8680abb6) scored 32.47%. This run used five times as many training frames, more trainable layers and mild augmentation. Keeping 0.15 instead of 0.05 on validation avoided 23 false alarms at the cost of 25 more misses. ONNX matched all 143 displayed PyTorch boxes within 0.001 pixel and cut mean CPU time by 8.9%.
+**Trade-off.** Raising the cutoff from 0.05 to 0.15 on B validation prevented 23 false alarms but added 25 misses. AP50 uses ranked predictions across scores.
 
-## Five Split B failures
+**Export.** All four rows use a Linux Xeon Platinum 8573C (one thread, batch one). ONNX cut mean detector time by 8.9% and matched all 143 displayed PyTorch boxes within 0.001 pixel.
 
-Original left frame IDs at 0.15. Images are shown privately for the walkthrough and excluded from Git.
+**Laptop.** Windows 11, Docker Desktop, i7-13620H, 16 GB. Repeating one 640 × 480 image 100 times after 10 warm-ups gave 317.56 ms/frame (3.15 fps), p95 417.12 ms. Both benchmarks include preprocessing and box filtering, excluding HTTP and codecs. A separate video snapshot showed 359 MiB across containers. Peak memory and an 8 GB laptop remain unverified.
+
+## Five Split B failures at 0.15
+
+Original left-camera frame IDs. Dataset frames stay out of Git.
 
 | Sequence | Frame | Observation and next experiment |
 |---|---|---|
-| kope75-00-00013780-00014195 | 00013806L | The near boat scores 0.89. A smaller boat on the right scores 0.119 despite IoU 0.85. Check lower thresholds against the false alarm budget. |
-| kope75-00-00021500-00022160 | 00021524L | A grey boat blends into the waterfront. Its label shrinks to about 29 × 11 pixels. Test overlapping crops. |
-| kope75-00-00062200-00062500 | 00062271L | A 0.63 box covers only part of the hull against the dock (IoU 0.416). Add more examples of boats touching the quay. |
-| kope75-00-00062200-00062500 | 00062391L | The large timber post on the right is missed. Its tall, narrow shape differs from a hull. Train and measure posts separately. |
-| kope82-00-00011177-00011797 | 00011619L | The dark quay wall against bright water scores 0.51 on an empty label file. Review fixed-structure policy before using such walls as negatives. |
+| kope75-00-00013780-00014195 | 00013806L | Small boat on the right scores 0.119 despite IoU 0.85. Check false alarms at a lower cutoff. |
+| kope75-00-00021500-00022160 | 00021524L | Grey boat blends into the waterfront at 29 × 11 pixels. Test overlapping crops. |
+| kope75-00-00062200-00062500 | 00062271L | Partial hull box by the dock (score 0.63, IoU 0.416). Add more docked boats. |
+| kope75-00-00062200-00062500 | 00062391L | Missed tall timber post on the right. Add post examples and measure their recall separately. |
+| kope82-00-00011177-00011797 | 00011619L | Dark quay against bright water scores 0.51 on an empty label file. Review fixed-structure labels. |
 
-[Workflow and credits](WORKFLOW.md) · [Split audit](splits/audit.json) · [Measurements](experiments) · [Export check](experiments/export_check.json)
+[Workflow and credits](WORKFLOW.md) · [Splits](splits) · [Measurements](experiments) · [Export check](experiments/export_check.json) · [Compose test](.github/workflows/compose.yml)
 
-OpenAI Codex assisted with code, the Colab notebook, troubleshooting, evaluation, failure analysis and documentation. Training used Ultralytics YOLOv8n.
+OpenAI Codex assisted with the code, Colab notebook, troubleshooting, tests, evaluation, failure analysis, documentation and scaling estimates. Training used Ultralytics YOLOv8n.
