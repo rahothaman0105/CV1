@@ -50,5 +50,3 @@ Original left-camera frame IDs. Dataset frames stay out of Git.
 | kope82-00-00011177-00011797 | 00011619L | Dark quay against bright water scores 0.51 on an empty label file. Review fixed-structure labels. |
 
 [Workflow and credits](WORKFLOW.md) · [Splits](splits) · [Measurements](experiments) · [Export check](experiments/export_check.json) · [Compose test](.github/workflows/compose.yml)
-
-OpenAI Codex assisted with the code, Colab notebook, troubleshooting, tests, evaluation, failure analysis, documentation and scaling estimates. Training used Ultralytics YOLOv8n.
